@@ -1,0 +1,2 @@
+[console_scripts]
+pair-md-to-docx = skills._banking_drafting_base.pair_md_to_docx:main
