@@ -1,19 +1,19 @@
 ---
 name: _drafting_common
-description: Shared reference for all 10 banking / financial-recovery / insolvency drafting skills. Holds the anti-pollution rules, the banking privacy firewall protocol (party names + account numbers + cheque particulars + outstanding figures substituted with placeholders before downstream AI processing; real-value re-substitution local-only in the Refiner step), the AI-style-marker blacklist, citation discipline, statutory currency rules (RDDBFI / SARFAESI / NI Act / IBC / Banking Regulation Act / RBI Master Directions / BNSS / BSA / CPC / Bankers' Books Evidence Act), the Section 138 NI Act jurisdictional rule per the Section 142(2) amendment, the IBC default threshold rules, the SARFAESI Section 13(2) ingredient discipline, the DRAT pre-deposit discipline, the Limitation Act 1963 Article map, and the Bankers' Books Evidence Act 1891 Section 2A discipline. NOT invoked directly — referenced from every case-type skill in this plugin.
+description: Shared reference for all 10 banking / financial-recovery / insolvency drafting skills. Holds the anti-pollution rules, the drafting-aid placeholder convention and data-flow notice (loaded case documents are sent to the AI model, which sees real names, numbers, and figures; [Placeholder] labels in case-facts.md are a drafting aid, not a privacy control), the AI-style-marker blacklist, citation discipline, statutory currency rules (RDDBFI / SARFAESI / NI Act / IBC / Banking Regulation Act / RBI Master Directions / BNSS / BSA / CPC / Bankers' Books Evidence Act), the Section 138 NI Act jurisdictional rule per the Section 142(2) amendment, the IBC default threshold rules, the SARFAESI Section 13(2) ingredient discipline, the DRAT pre-deposit discipline, the Limitation Act 1963 Article map, and the Bankers' Books Evidence Act 1891 Section 2A discipline. NOT invoked directly — referenced from every case-type skill in this plugin.
 allowed-tools: Read
 ---
 
 # `_drafting_common` — shared banking drafting infrastructure
 
-## Privacy firewall
+## Privacy notice and drafting-aid placeholders
 
-Banking pleadings routinely contain highly sensitive material — KYC data of borrowers, loan account numbers, sanction references, NPA classifications, security descriptions, valuation reports, cheque numbers, drawee-bank names, authorised-signatory identities, board-resolution references, statement-of-account figures. The plugin's privacy discipline:
+Banking pleadings routinely contain highly sensitive material — KYC data of borrowers, loan account numbers, sanction references, NPA classifications, security descriptions, valuation reports, cheque numbers, drawee-bank names, authorised-signatory identities, board-resolution references, statement-of-account figures. Note how data flows in this plugin:
 
-1. **Reader** substitutes every party name, every account number, every sanction reference, every cheque number, every drawee-bank name, every outstanding figure, and every authorised-signatory name with structural placeholders before downstream processing.
-2. The placeholder → real-value mapping is stored in the header of `case-facts.md` on the user's local machine **only**.
-3. **Format / Drafter / Verifier / Overseer** operate **only** on placeholder-substituted content. The underlying AI runtime never holds raw account numbers or raw financial figures.
-4. **Refiner** re-substitutes real values into the final `.docx`, strictly on the user's machine.
+1. Any case documents you load are sent to the AI model you use (Claude or Gemini), and the model sees real names, numbers, and figures.
+2. The `[Placeholder]` labels in `case-facts.md` are a **drafting aid, NOT a privacy control**. The placeholder → real-value mapping sits in the header of `case-facts.md`, which downstream agents (**Format**, **Drafter**, **Verifier**, **Refiner**, **Overseer**) read in their model context.
+3. **Refiner** replaces drafting-aid `[Placeholder]` labels with real values from `case-facts.md` when producing `draft-v2.md` and `draft-v2.docx` inside the AI session.
+4. If confidentiality requires keeping real identifiers out of the model, remove or mask client identifiers before loading documents (for example, by using the separate `pseudonymisation-gateway` repository by hand as an optional manual step).
 5. `.gitignore` excludes `case-facts.md` and `case-config.md` so they cannot be committed accidentally.
 
 ## AI-style-marker blacklist
@@ -40,7 +40,7 @@ Headline cases the Verifier scans for fabrication:
 - *Swiss Ribbons Pvt. Ltd. v. Union of India* (2019) 4 SCC 17 — IBC constitutional validity
 - *Vidya Drolia v. Durga Trading Corporation* (2021) 2 SCC 1 — arbitrability bar (SARFAESI / DRT / IBC non-arbitrable)
 - *Lalit Kumar Jain v. Union of India* (2021) 9 SCC 321 — IBC Part III for personal guarantors to corporate debtors
-- *Dashrath Rupsingh Rathod v. State of Maharashtra* (2014) 9 SCC 129 — Section 138 territorial jurisdiction (subsequently displaced by the Section 142(2) NI Act amendment 2015 — drawee-bank-branch jurisdiction)
+- *Dashrath Rupsingh Rathod v. State of Maharashtra* (2014) 9 SCC 129 — Section 138 territorial jurisdiction (subsequently displaced by the Section 142(2) NI Act amendment 2015: collecting-bank-branch jurisdiction under Section 142(2)(a) where delivered through an account, or drawee-bank-branch under Section 142(2)(b) where presented otherwise than through an account)
 - *Krishna Janardhan Bhat v. Dattatraya G. Hegde* (2008) 4 SCC 54 — Section 139 NI Act presumption + burden shift
 - *Vashdeo R. Bhojwani v. Abhyudaya Co-operative Bank* (2019) 9 SCC 158 — limitation under IBC §7
 - *Babulal Vardharji Gurjar v. Veer Gurjar Aluminium Industries* (2020) 15 SCC 1 — limitation under IBC §7 from date of default
@@ -62,10 +62,10 @@ Dual-citation is acceptable in any transitional pleading.
 
 Post the Section 142(2) NI Act amendment (Act 26 of 2015), territorial jurisdiction for a Section 138 complaint lies in the court within whose local jurisdiction —
 
-- the cheque is delivered for collection through an account, the branch of the drawee bank where the cheque is dishonoured is located, OR
-- the cheque is presented for payment, the branch of the drawee bank is located.
+- if the cheque is delivered for collection through an account, the branch of the bank where the payee or holder in due course maintains the account (the collecting-bank branch) is situated (Section 142(2)(a)), OR
+- if the cheque is presented for payment by the payee or holder in due course otherwise than through an account, the branch of the drawee bank where the drawer maintains the account is situated (Section 142(2)(b)).
 
-The pre-2015 *Dashrath Rupsingh* rule (only where the drawee-bank branch is situated) stands legislatively displaced. The Drafter pleads the jurisdictional anchor using the drawee-bank-branch location and cites Section 142(2) NI Act.
+The pre-2015 *Dashrath Rupsingh* rule (only where the drawee-bank branch is situated) stands legislatively displaced. Where the cheque is delivered for collection through an account, the Drafter pleads the jurisdictional anchor using the complainant's (payee or holder in due course) collecting-bank-branch location and cites Section 142(2)(a) NI Act (and pleads the drawee-bank branch under Section 142(2)(b) only when presented otherwise than through an account).
 
 ## IBC default thresholds
 
@@ -152,14 +152,22 @@ Facts and Grounds paragraphs use **BOLD NUMBERS**: `**1.**`, `**2.**`, `**3.**` 
 
 ### Two-step pandoc command (Step 2 is NON-NEGOTIABLE)
 
+Run via the cross-platform Python entrypoint (resolving relative to the plugin directory when `CLAUDE_PLUGIN_ROOT` is unset, e.g. in Gemini CLI or on Windows):
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT:-.}/skills/_banking_drafting_base/pair_md_to_docx.py" draft-v1.md
+```
+
+(Or, equivalently, the underlying two steps — on Windows PowerShell use `$env:CLAUDE_PLUGIN_ROOT` or `.` and `python` if `python3` is not aliased:)
+
 ```bash
 # Step 1 — pandoc → .docx with locked Word styles
 pandoc draft-v1.md -o draft-v1.docx \
-  --reference-doc="${CLAUDE_PLUGIN_ROOT}/skills/_banking_drafting_base/reference.docx" \
+  --reference-doc="${CLAUDE_PLUGIN_ROOT:-.}/skills/_banking_drafting_base/reference.docx" \
   --from=markdown+pipe_tables+raw_tex
 
 # Step 2 — force table column widths
-python3 "${CLAUDE_PLUGIN_ROOT}/skills/_banking_drafting_base/fix_docx_tables.py" draft-v1.docx
+python3 "${CLAUDE_PLUGIN_ROOT:-.}/skills/_banking_drafting_base/fix_docx_tables.py" draft-v1.docx
 ```
 
 Step 2 forces column widths on every table — 5-col (Sr.No / Annx / Particulars / Date / Pgs) = 8/8/60/14/10; 4-col = 10/10/65/15; 3-col = 10/75/15; 2-col Dates–Events = 18/82. Locks first-row bold + centered + vertically-centered cells. **Skipping the fix script reproduces the v0.2.0 Index-table defect (Sr.No / Annx columns stacking vertically).**
@@ -187,21 +195,21 @@ When `draft-v1.docx` is written, the Drafter's job is complete. The advocate dec
 
 ### How to produce the paired `.docx`
 
-Every agent runs the shipped helper script as its final post-`.md`-write step:
+Every agent runs the shipped cross-platform Python helper script as its final post-`.md`-write step (using `${CLAUDE_PLUGIN_ROOT}` when set in Claude, or `.` / the plugin root directory when unset, e.g. in Gemini CLI or Windows PowerShell):
 
 ```bash
-bash "${CLAUDE_PLUGIN_ROOT}/skills/_banking_drafting_base/pair_md_to_docx.sh" <output.md>
+python3 "${CLAUDE_PLUGIN_ROOT:-.}/skills/_banking_drafting_base/pair_md_to_docx.py" <output.md>
 ```
 
 The helper:
-1. Resolves the reference.docx in `${CLAUDE_PLUGIN_ROOT}/skills/_banking_drafting_base/reference.docx`
+1. Resolves `reference.docx` relative to its own directory (or `CLAUDE_PLUGIN_ROOT` if set) when no override is passed
 2. Runs pandoc with `--reference-doc` and `--from=markdown+pipe_tables+raw_tex` to produce the `.docx`
 3. Runs the shipped `fix_docx_tables.py` to force column widths on every table
 
 For overriding (e.g., a per-case-folder reference.docx), pass the reference.docx as the second argument:
 
 ```bash
-bash "${CLAUDE_PLUGIN_ROOT}/skills/_banking_drafting_base/pair_md_to_docx.sh" \
+python3 "${CLAUDE_PLUGIN_ROOT:-.}/skills/_banking_drafting_base/pair_md_to_docx.py" \
     <output.md> <case-folder>/reference.docx
 ```
 
@@ -216,4 +224,4 @@ bash "${CLAUDE_PLUGIN_ROOT}/skills/_banking_drafting_base/pair_md_to_docx.sh" \
 | Refiner | `draft-v2.md` | `draft-v2.docx` |
 | Overseer | `opposing-notes.md` + `final-draft.md` | `opposing-notes.docx` + `final-draft.docx` |
 
-Every agent calls `pair_md_to_docx.sh` once for each `.md` it writes. Skipping this step leaves the advocate with `.md` files that cannot be opened natively in Word.
+Every agent calls `pair_md_to_docx.py` once for each `.md` it writes. Skipping this step leaves the advocate with `.md` files that cannot be opened natively in Word.

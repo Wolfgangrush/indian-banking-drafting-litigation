@@ -22,7 +22,7 @@ This plugin contains the following categories of content, and **only** the follo
 
 (e) **Generic placeholders** — every variable in every template is a placeholder (`[Applicant Bank]`, `[Defendant Borrower]`, `[Defendant Guarantor]`, `[Loan Account No.]`, `[Sanction Date]`, `[Disbursement Date]`, `[NPA Classification Date]`, `[Outstanding Amount]`, `[Schedule of Mortgaged Property]`, `[Cheque No.]`, `[Cheque Date]`, `[Cheque Amount]`, `[Drawee Bank]`, `[Return Memo Date]`, `[Statutory Notice Date]`, `[Date of Default]`). No placeholder is filled with any specific account, borrower, guarantor, loan amount, security description, cheque particulars, or any other identifying information.
 
-(f) **Anti-hallucination and privacy-firewall workflow** — six agents (Reader, Format, Drafter, Verifier, Refiner, Overseer) that operate on a case folder supplied by the user. The plugin itself contains no case folder. The Reader substitutes every party name, key person, account number, and financial figure with placeholders before downstream AI processing.
+(f) **Anti-hallucination and drafting workflow** — six agents (Reader, Format, Drafter, Verifier, Refiner, Overseer) that operate on a case folder supplied by the user. The plugin itself contains no case folder. Any case documents loaded by the user are sent to the AI model used (Claude or Gemini), which sees real names, numbers, and figures; `[Placeholder]` labels in `case-facts.md` are a drafting aid, not a privacy control, so users should remove or mask client identifiers before loading documents if confidentiality requires it (for example, manually via the separate `pseudonymisation-gateway` repository).
 
 ---
 
@@ -42,7 +42,7 @@ This plugin does **not** contain any of the following, and has never contained a
 
 (f) **No client list, no panel-counsel list of any bank, no chamber list, no associate list, no opposing-counsel list, no Presiding Officer-specific intelligence, no Member-specific intelligence.**
 
-(g) **No tracking, no telemetry, no analytics, no opt-in error reporting, no login, no account, no cloud sync.** The plugin runs entirely on the user's machine. The author receives no information about who installs the plugin, who uses it, on what cases, with what consideration, with what outcomes.
+(g) **No tracking, no telemetry, no analytics, no opt-in error reporting, no login, no account, no cloud sync.** The plugin operates without any publisher server or telemetry (note that case documents you load are sent to the AI model you use — Claude or Gemini — per your client configuration). The author receives no information about who installs the plugin, who uses it, on what cases, with what consideration, with what outcomes.
 
 ---
 

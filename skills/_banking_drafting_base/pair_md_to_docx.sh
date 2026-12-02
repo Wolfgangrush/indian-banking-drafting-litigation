@@ -29,32 +29,13 @@ fi
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-if [ -z "$REF_DOCX" ]; then
-    REF_DOCX="$SCRIPT_DIR/reference.docx"
-fi
-
-if [ -z "$OUTPUT_DOCX" ]; then
-    OUTPUT_DOCX="${INPUT_MD%.md}.docx"
-fi
-
-if [ ! -f "$REF_DOCX" ]; then
-    echo "ERROR: reference.docx not found at $REF_DOCX" >&2
+if command -v python3 >/dev/null 2>&1; then
+    PYTHON_BIN="python3"
+elif command -v python >/dev/null 2>&1; then
+    PYTHON_BIN="python"
+else
+    echo "ERROR: python3/python not found on PATH" >&2
     exit 2
 fi
 
-if [ ! -f "$INPUT_MD" ]; then
-    echo "ERROR: input markdown not found at $INPUT_MD" >&2
-    exit 2
-fi
-
-# Step 1 — pandoc → .docx with locked Word styles
-pandoc "$INPUT_MD" -o "$OUTPUT_DOCX" \
-    --reference-doc="$REF_DOCX" \
-    --from=markdown+pipe_tables+raw_tex
-
-# Step 2 — force table column widths
-if [ -f "$SCRIPT_DIR/fix_docx_tables.py" ]; then
-    python3 "$SCRIPT_DIR/fix_docx_tables.py" "$OUTPUT_DOCX"
-fi
-
-echo "OK · paired $INPUT_MD → $OUTPUT_DOCX"
+exec "$PYTHON_BIN" "$SCRIPT_DIR/pair_md_to_docx.py" "$@"

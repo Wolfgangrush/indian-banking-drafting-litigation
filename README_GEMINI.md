@@ -12,7 +12,7 @@
 indian-banking-drafting/
 ├── .claude-plugin/                  ← Claude plugin manifest (unchanged)
 ├── agents/                          ← Canonical 6-agent specs (unchanged · single source of truth)
-├── skills/ (banking case-type templates)                   ← case-type templates (unchanged)
+├── skills/                          ← 10 banking case-type templates (unchanged)
 ├── .gemini/                         ← NEW
 │   └── commands/
 │       ├── reader.toml · format.toml · drafter.toml
@@ -28,9 +28,9 @@ Each Gemini command reads its canonical spec from `agents/<name>/<name>.md` via 
 
 ## Install — 4 steps
 
-### Step 1 — Install Gemini CLI
+### Step 1 — Install Gemini CLI and `.docx` prerequisites
 
-Requires Node.js 20+ ([download](https://nodejs.org/)).
+Requires Node.js 20+ ([download](https://nodejs.org/)), plus **Python 3.9+**, **`python-docx>=1.0.0`** (`pip install -r requirements.txt`), and **`pandoc`** on `PATH` for `.docx` rendering via `skills/_banking_drafting_base/pair_md_to_docx.py`.
 
 ```bash
 npm install -g @google/gemini-cli
@@ -84,6 +84,7 @@ Gemini auto-loads `GEMINI.md` + all 7 slash commands.
 
 ## Privacy
 
+- **Data flow:** Case documents you load are sent to the AI model you use (Gemini or Claude), and the model sees real names, numbers, and figures. `[Placeholder]` labels in `case-facts.md` are a drafting aid, **not** a privacy control. If confidentiality requires it, remove or mask client identifiers before loading documents (for example, by using the separate `pseudonymisation-gateway` repository by hand as an optional manual step).
 - ✅ **Gemini paid tier** → templates, study, public-record / consented matters
 - ✅ **Local Ollama** (via parent `ailawfirm-india` CLI) → real client matters under BCI Rule 17
 - ❌ **Gemini free tier** → never for client work
@@ -95,7 +96,7 @@ Gemini auto-loads `GEMINI.md` + all 7 slash commands.
 
 **Forum:** Debts Recovery Tribunal bench / Debts Recovery Appellate Tribunal / National Company Law Tribunal bench / Chief Metropolitan Magistrate / District Magistrate / civil court for SARFAESI
 
-**Case types covered:** Original Application (OA) under RDB Act 1993 · SARFAESI Section 17 application · DRAT appeal · IBC Section 7 / 9 / 10 · Section 138 NI Act complaint · MSMED Act delayed payment · Section 14 SARFAESI possession application · Section 13(2) SARFAESI demand notice reply · Section 19 RDB Act counter-claim
+**Case types covered:** Original Application (OA) under RDB Act 1993 (`drt-original-application-draft`) · SARFAESI Section 13(2) demand notice (`sarfaesi-13-2-notice-draft`) · SARFAESI Section 17 Securitisation Application (`sarfaesi-17-securitisation-application-draft`) · SARFAESI Section 14 CMM/DM possession application (`sarfaesi-14-cmm-dm-application-draft`) · Section 138 NI Act complaint (`ni-act-138-complaint-draft`) · Section 138 NI Act reply notice (`ni-act-138-reply-notice-draft`) · Civil recovery / Order 37 summary suit (`civil-recovery-suit-draft`) · IBC Section 7 Financial Creditor application (`ibc-section-7-application-draft`) · IBC Section 95 Personal Guarantor application (`ibc-section-95-application-draft`) · DRAT appeal (`drat-appeal-draft`)
 
 ---
 

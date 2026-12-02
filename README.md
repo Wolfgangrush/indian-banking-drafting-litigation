@@ -23,7 +23,7 @@
 >
 > This software generates assistive drafts and suggestions only. Every legal claim, citation, statute reference, procedural step, deadline calculation, and ground of relief must be independently verified by a qualified human practitioner before filing, advising a client, or relying on the output. The publisher accepts no liability for outputs used without verification.
 
-> 🛡️ **Privacy primitive — Reader agent invokes the gateway:** This drafting plugin's **Reader agent** (the first agent in the 6-agent pipeline) calls [pseudonymisation-gateway](https://github.com/Wolfgangrush/pseudonymisation-gateway) (MIT · wolfgang_rush) on the user's case folder BEFORE any cloud-LLM call. Real client names · government IDs · case numbers · phone numbers · currency amounts are replaced with placeholders (`[PERSON_1]` · `[AADHAAR_1]` · `[CASE_NO_1]` · etc.) in a session-scoped in-memory token map that never touches disk. Downstream agents (Format · Drafter · Verifier · Refiner) work entirely on the sanitized text. The **Overseer agent** (the final agent) calls `desanitize()` to restore real values in the final pleading before it reaches the file system. Cloud LLM vendors never see your client's real PII.
+> 🛡️ **Privacy and data flow:** This plugin runs inside your Claude or Gemini client and does **not** invoke any pseudonymisation gateway or local redaction tool. Any case documents you load are sent to the AI model you use (Claude or Gemini), and the model sees real names, numbers, and figures. The `[Placeholder]` labels used in `case-facts.md` are a drafting aid, **not** a privacy control. If confidentiality requires it, remove or mask client identifiers before loading documents (for example, by using the separate [pseudonymisation-gateway](https://github.com/Wolfgangrush/pseudonymisation-gateway) repository by hand as an optional manual step).
 
 
 ## 🚀 Install — wolfgang_rush marketplace
@@ -72,11 +72,11 @@ This plugin lets an Indian advocate, sitting inside the Claude Desktop applicati
 
 The pipeline is six agents running in sequence:
 
-1. **Reader** — extracts banking case-facts (parties, sanction, disbursement, security, account history, default trigger, NPA classification, demand-notice trajectory, cheque particulars, statutory-notice service) from the case folder with a per-document audit log, and applies the **banking-specific privacy firewall** (every party name, every account number, every sanction reference, every cheque number, every drawee-bank name, every authorised-signatory name, and every outstanding figure substituted with structural placeholders before downstream AI processing; the placeholder → real-value mapping is stored locally on the user's machine only).
+1. **Reader** — extracts banking case-facts (parties, sanction, disbursement, security, account history, default trigger, NPA classification, demand-notice trajectory, cheque particulars, statutory-notice service) from the case folder with a per-document audit log, and organises `[Placeholder]` labels in `case-facts.md` as a drafting aid (not a privacy control; the AI model sees the real names, numbers, and figures in the loaded documents).
 2. **Format** — loads the case-type skill template, reads the user's `case-config.md`, and pre-substitutes forum name / presiding-officer designation / case-number prefix / court-fee / statutory opening / limitation anchor into a `format-shell.md` ready for the Drafter.
 3. **Drafter** — writes the actual pleading. Cause Title in the correct forum nomenclature, Parties block, Statutory Opening invoking the operative section, Prelude, Facts as numbered narrative paragraphs with inline exhibit markers, Grounds with statutory anchors and document anchors, Prayer with case-type-specific reliefs, Verification, Affidavit-in-support, Index, List of Documents, and accompanying applications.
 4. **Verifier** — anti-hallucination firewall **plus** statutory-currency check (CrPC 1973 → BNSS 2023 transitions; IEA 1872 → BSA 2023 transitions; Companies Act 1956 → 2013 transitions) **plus** NPA-classification cross-check against RBI Master Direction on IRAC 2021 **plus** limitation computation **plus** SARFAESI Section 13(2) ingredient discipline **plus** Section 138 NI Act ingredient discipline **plus** IBC default-threshold check **plus** Bankers' Books Evidence Act Section 2A certificate discipline **plus** Section 21 RDDBFI pre-deposit computation discipline.
-5. **Refiner** — applies Verifier flags, polishes language to formal Indian tribunal / court register, enforces internal numbering and exhibit-cross-reference consistency, strips AI-style markers, and re-substitutes real party names, real account numbers, real cheque particulars, and real financial figures into the final `.docx` (strictly on the user's local machine — the underlying AI never holds real values).
+5. **Refiner** — applies Verifier flags, polishes language to formal Indian tribunal / court register, enforces internal numbering and exhibit-cross-reference consistency, strips AI-style markers, and restores real party names, real account numbers, real cheque particulars, and real financial figures from `case-facts.md` into `draft-v2.md` and `draft-v2.docx` inside the AI drafting session.
 6. **Overseer** — reads the polished draft with an opposing-counsel lens (borrower's counsel for a Bank pleading; Bank's counsel for a borrower's SA / IBC dispute; defence counsel for a Section 138 complaint; financial-creditor's counsel for an IBC dispute filed by the corporate debtor). Flags attackable Section 13(2) defects, weak NPA narrative, missing Section 138 ingredient pleading, broken IBC default-threshold pleading, broken limitation, weak prayer, internal contradictions, Vidya Drolia arbitrability ousters, Innoventive moratorium gaps, Sections 134 — 141 ICA personal-guarantor discharge defences, Board-Resolution defects, Section 2A BBEA defects.
 
 The output is what an advocate would put before the Tribunal or the Court for filing — **not a template. Not a checklist. A pleading** — ready for the advocate's review, professional verification, signature, court fee, and filing.
@@ -129,7 +129,7 @@ The plugin ships with ten case-type skills, each covering a distinct banking / f
 
 ### Shared infrastructure skills
 
-- **`_drafting_common`** — anti-pollution rules, banking-specific privacy firewall, AI-style-marker blacklist, citation discipline, **statutory currency rules** (CrPC → BNSS / IEA → BSA / Companies Act 1956 → 2013 transitions), **Section 138 NI Act jurisdictional rule** (post-Section 142(2)-amendment drawee-bank-branch jurisdiction), **IBC default-threshold rules**, **SARFAESI Section 13(2) ingredient discipline**, **DRAT pre-deposit discipline**, **Limitation Act 1963 Article map**, **Bankers' Books Evidence Act 1891 Section 2A discipline**, **Vidya Drolia non-arbitrability framework**.
+- **`_drafting_common`** — anti-pollution rules, drafting-aid placeholder convention and data-flow notice, AI-style-marker blacklist, citation discipline, **statutory currency rules** (CrPC → BNSS / IEA → BSA / Companies Act 1956 → 2013 transitions), **Section 138 NI Act jurisdictional rule** (post-Section 142(2)-amendment collecting-bank-branch jurisdiction under Section 142(2)(a) / drawee-bank-branch under Section 142(2)(b) for over-the-counter presentation), **IBC default-threshold rules**, **SARFAESI Section 13(2) ingredient discipline**, **DRAT pre-deposit discipline**, **Limitation Act 1963 Article map**, **Bankers' Books Evidence Act 1891 Section 2A discipline**, **Vidya Drolia non-arbitrability framework**.
 - **`_banking_drafting_base`** — universal Indian banking pleading skeleton (Cause Title, Parties block, Statutory Opening, Prelude, Facts, Grounds, Prayer, Verification, Affidavit-in-support, Index, List of Documents, accompanying applications).
 
 ---
@@ -138,12 +138,12 @@ The plugin ships with ten case-type skills, each covering a distinct banking / f
 
 | Agent | What it reads | What it writes | Key banking-domain specialisation |
 |---|---|---|---|
-| **`reader`** | Every file in the case folder + the case-type skill's expected exhibits list | `case-facts.md` with per-document audit log + privacy-firewalled placeholder mapping in the header | Privacy firewall — substitutes party names + account numbers + sanction references + cheque particulars + outstanding figures before downstream AI processing; mapping stored locally only |
+| **`reader`** | Every file in the case folder + the case-type skill's expected exhibits list | `case-facts.md` with per-document audit log + `[Placeholder]` labels and mapping in the header | Extracts structured banking facts; `[Placeholder]` labels in `case-facts.md` are a drafting aid only, not a privacy control (loaded documents are sent to the AI model) |
 | **`format`** | `case-facts.md` + `case-config.md` + case-type SKILL.md + `_banking_drafting_base` | `format-shell.md` with forum / case-number-prefix / court-fee / statutory-opening / limitation-anchor pre-substituted | Resolves DRT vs DRAT vs NCLT vs CMM / DM vs civil-court nomenclature for the Cause Title |
 | **`drafter`** | `case-facts.md` + `format-shell.md` + case-type SKILL.md + `_banking_drafting_base` + law PDFs | `draft-v1.md` + `draft-v1.docx` | Writes Cause Title + Parties + Statutory Opening + Prelude + Facts (with inline exhibit markers) + Grounds + Prayer + Verification + Affidavit + Index + List of Documents + accompanying applications |
 | **`verifier`** | `draft-v1.md` + `case-facts.md` + `case-config.md` + law PDFs | `verification-report.md` | Anti-hallucination + statutory-currency (CrPC → BNSS / IEA → BSA) + NPA-classification cross-check against RBI MD IRAC 2021 + limitation Article map + SARFAESI Section 13(2) ingredient discipline + Section 138 NI Act ingredient discipline + IBC default-threshold check + Bankers' Books Evidence Act Section 2A certificate discipline + Section 21 RDDBFI pre-deposit computation |
-| **`refiner`** | `draft-v1.md` + `verification-report.md` + `case-config.md` + `case-facts.md` | `draft-v2.md` + `draft-v2.docx` | Polish to Indian tribunal / court formal register + internal numbering / cross-reference / exhibit-marker consistency + privacy-firewall reversal (real values re-substituted from local mapping into final `.docx`) |
-| **`overseer`** | `draft-v2.md` + `case-facts.md` + `case-config.md` | `opposing-notes.md` + `final-draft.docx` | Opposing-counsel critique — Section 13(2) defects, NPA narrative weakness, Board Resolution / Section 2A BBEA defects, Section 17 SA standing, Vidya Drolia arbitrability bar, Section 138 defence preview, IBC moratorium gaps, Sections 134 — 141 ICA personal-guarantor discharge defences |
+| **`refiner`** | `draft-v1.md` + `verification-report.md` + `case-config.md` + `case-facts.md` | `draft-v2.md` + `draft-v2.docx` | Polish to Indian tribunal / court formal register + internal numbering / cross-reference / exhibit-marker consistency + replaces drafting-aid placeholders with real values from `case-facts.md` |
+| **`overseer`** | `draft-v2.md` + `case-facts.md` + `case-config.md` | `opposing-notes.md` + `opposing-notes.docx` + `final-draft.md` + `final-draft.docx` | Opposing-counsel critique — Section 13(2) defects, NPA narrative weakness, Board Resolution / Section 2A BBEA defects, Section 17 SA standing, Vidya Drolia arbitrability bar, Section 138 defence preview, IBC moratorium gaps, Sections 134 — 141 ICA personal-guarantor discharge defences |
 
 ---
 
@@ -172,6 +172,13 @@ git clone https://github.com/Wolfgangrush/indian-banking-drafting-litigation.git
 ```
 
 Restart the Claude Desktop application. The plugin is auto-discovered on the next session start.
+
+### Prerequisites (for `.docx` rendering)
+
+The output-pairing script (`skills/_banking_drafting_base/pair_md_to_docx.py`) requires:
+
+- **Python 3.9+** and **`python-docx>=1.0.0`** (`pip install -r requirements.txt`)
+- **`pandoc`** installed and on `PATH` (https://pandoc.org/installing.html)
 
 ### Anthropic Plugin Marketplace (when available)
 
@@ -263,12 +270,12 @@ Open Claude Desktop, navigate to the case folder, and type:
 
 The pipeline runs:
 
-1. **Reader** reads every PDF in `inputs/`, builds `case-facts.md` with privacy-firewalled placeholder mapping, validates that all required statutes are in `laws/`.
+1. **Reader** reads every PDF in `inputs/`, builds `case-facts.md` (with `[Placeholder]` drafting-aid labels and real-value mapping), and validates that all required statutes are in `laws/`. (Note: loaded documents are sent to the AI model you use, so remove or mask identifiers beforehand if confidentiality requires it.)
 2. **Format** loads the `drt-original-application-draft` skill, reads `case-config.md`, builds `format-shell.md`.
 3. **Drafter** writes `draft-v1.md` and `draft-v1.docx`.
 4. **Verifier** reads `draft-v1.md` against `case-facts.md`, writes `verification-report.md`.
-5. **Refiner** applies the verification flags, polishes the prose, re-substitutes real values, writes `draft-v2.docx`.
-6. **Overseer** reads `draft-v2.docx` with a borrower's-counsel lens, writes `opposing-notes.md` and `final-draft.docx`.
+5. **Refiner** applies the verification flags, polishes the prose, restores real values from `case-facts.md`, writes `draft-v2.md` and `draft-v2.docx`.
+6. **Overseer** reads `draft-v2.md` with a borrower's-counsel lens, writes `opposing-notes.md`, `final-draft.md`, and their paired `.docx` files.
 
 The advocate now reviews `final-draft.docx` against `opposing-notes.md`, makes professional adjustments, applies court fee, signs the verification, swears the affidavit, and files.
 
@@ -316,15 +323,13 @@ The Verifier enforces several disciplines mandatory in Indian banking practice �
 
 ## Privacy firewall — extra discipline for banking content
 
-Banking pleadings contain some of the most sensitive material an advocate handles — KYC of borrowers, loan account numbers, sanction references, NPA classifications, security descriptions, valuation reports, cheque numbers, drawee-bank names, authorised-signatory identities, board-resolution references. The plugin's privacy discipline is therefore stricter than the generic discipline of sibling plugins:
+Banking pleadings contain some of the most sensitive material an advocate handles — KYC of borrowers, loan account numbers, sanction references, NPA classifications, security descriptions, valuation reports, cheque numbers, drawee-bank names, authorised-signatory identities, board-resolution references. Note plainly how data flows in this plugin:
 
-1. **Reader** substitutes every party name (Bank, Borrower, Guarantor, Mortgagor, Authorised Signatory), every account number, every sanction reference, every cheque number, every drawee-bank name, every outstanding figure, and every authorised-signatory name with structural placeholders before downstream processing.
-2. The placeholder → real-value mapping is stored in the header of `case-facts.md` on the user's local machine **only**.
-3. **Format / Drafter / Verifier / Overseer** operate **only** on placeholder-substituted content. The underlying AI runtime never holds raw account numbers or raw financial figures.
-4. **Refiner** re-substitutes real values into the final `.docx`, strictly on the user's machine.
+1. **Loaded documents go to your AI model:** Case documents you load are sent to the AI model you use (Claude or Gemini), and the model sees real names, numbers, and figures.
+2. **Placeholders are a drafting aid, NOT a privacy control:** The `[Placeholder]` labels in `case-facts.md` (such as `[Party-A]`, `[Loan-Account-Placeholder]`, `[Cheque-No.-Placeholder]`) help structure drafts, but the placeholder → real-value mapping sits in the header of `case-facts.md`. All downstream agents (**Format**, **Drafter**, **Verifier**, **Refiner**, and **Overseer**) read `case-facts.md` and `case-config.md` in their model context.
+3. **Refiner** restores real values from `case-facts.md` into `draft-v2.md` and `draft-v2.docx` inside the AI drafting session.
+4. **Manual redaction if confidentiality requires it:** Before loading documents into the case folder, remove or mask client identifiers if confidentiality or Bar Council rules require it. As an optional manual step, you can use the separate [pseudonymisation-gateway](https://github.com/Wolfgangrush/pseudonymisation-gateway) repository by hand beforehand.
 5. `.gitignore` excludes `case-facts.md` and `case-config.md` so they cannot be committed accidentally.
-
-The user can verify the firewall by inspecting `case-facts.md` after the Reader runs — every party name appears as `[Party-A]` / `[Party-B]`, every account number as `[Loan-Account-Placeholder]`, every cheque number as `[Cheque-No.-Placeholder]`. The mapping is in the header of the same file.
 
 ---
 
@@ -362,7 +367,7 @@ Each plugin can be installed independently, each plugin's Rule 36 firewall is na
 
 Indian banking practice currently has no open-source pleading-drafting infrastructure. Practising advocates piece together pleadings from their own past drafts, from senior advocates' templates, from the various textbook precedent collections (Tannan, Mookerjee, Mulla, Sumant Batra), and from such precedent volumes as the publishers issue from time to time. The result is uneven quality, uneven compliance with the latest statutory-currency rules (BNSS 2023 / BSA 2023 / Companies Act 2013), uneven discipline on the procedural traps (Section 13(2) ingredients, Section 138 ingredients, IBC thresholds, Section 21 pre-deposit), and routine omissions that opposing counsel exploit.
 
-A plugin that codifies the procedural skeletons + the statutory-currency rules + the Verifier-side discipline + the privacy firewall is the first piece of infrastructure that the Indian banking practice has had — the second piece is community contribution from advocates who file regularly in specific DRT / NCLT / Magistrate-court benches and who deepen the bench-specific Practice Directions discipline.
+A plugin that codifies the procedural skeletons + the statutory-currency rules + the Verifier-side discipline + structured `[Placeholder]` drafting aids is the first piece of infrastructure that the Indian banking practice has had — the second piece is community contribution from advocates who file regularly in specific DRT / NCLT / Magistrate-court benches and who deepen the bench-specific Practice Directions discipline.
 
 Foreign legal-AI tools cannot fill this gap. The procedural conventions are jurisdiction-specific; the statutory framework is BNSS / BSA / IBC / SARFAESI / RDDBFI which no foreign training data has indexed at depth; the formatting requirements at the Registry counter of a DRT / NCLT / Magistrate court are matters of bench practice that no foreign tool has encountered.
 
@@ -372,7 +377,7 @@ This plugin opens that door.
 
 ## Roadmap
 
-- [x] **v0.1.0-alpha (current)** — universal banking pleading skeleton + 10 case-type skills + 6-agent pipeline + privacy firewall + Verifier disciplines + 0 bench-specific exemplars
+- [x] **v0.1.0-alpha (current)** — universal banking pleading skeleton + 10 case-type skills + 6-agent pipeline + drafting-aid placeholders + Verifier disciplines + 0 bench-specific exemplars
 - [ ] **v0.1.x** — bug fixes, quality-gate iteration, language-register polish, formatting refinements driven by user feedback
 - [ ] **v0.x onward** — bench-specific Practice Direction calibration deepening per DRT / DRAT / NCLT bench, additional case-type skills (Section 9 IBC operational-creditor / DRT recovery-officer-stage / Section 13(8) auction-purchaser challenges / Section 138 NI Act compounding application), and procedural-rule updates as they arrive
 - [ ] **v1.0.0** — stable release after community-validated formatting and field-testing

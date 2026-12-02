@@ -30,14 +30,14 @@ Verify which code applies to the cause of action. Do NOT auto-translate sections
 Every pipeline run reads the user's `case-config.md` from the case folder. Substitute every `{{config.X}}` placeholder in the format-shell with the real value before passing to the Drafter.
 
 ### Rule 4 — Privacy + BCI Rule 17
-The advocate's client data (real names, Aadhaar, PAN, GSTIN, case facts) is privileged. Sending raw client data to a cloud LLM without consent + DPA = breach of BCI Rule 17 + Advocates Act §35.
+The advocate's client data (real names, Aadhaar, PAN, GSTIN, case facts) is privileged. Case documents you load are sent to the AI model you use (Gemini or Claude), and the model sees real names, numbers, and figures. Sending raw client data to a cloud LLM without consent + DPA = breach of BCI Rule 17 + Advocates Act §35. If confidentiality requires it, remove or mask client identifiers before loading documents (for example, by using the separate `pseudonymisation-gateway` repository by hand as an optional manual step).
 
 - **Gemini PAID tier** — Google states paid prompts NOT used for training. Acceptable.
 - **Gemini FREE tier** — prompts MAY be used for training. **NEVER for client matters.**
 - When the case folder contains real names + IDs, flag once at start.
 
-### Rule 5 — No Real Names in Reasoning Output
-In your audit log + intermediate files, use [PARTY_1] / [ADDRESS_1] / [ID_1] placeholders. The final .docx may carry real names because the advocate signs it.
+### Rule 5 — Drafting-Aid Placeholders (Not a Privacy Control)
+In your audit log + intermediate files, `[PARTY_1]` / `[ADDRESS_1]` / `[ID_1]` labels in `case-facts.md` are a **drafting aid, NOT a privacy control** — because `case-facts.md` also holds the real-value mapping and loaded documents are read by the model, the AI model sees real names, numbers, and figures. The final `.docx` may carry real names because the advocate signs it.
 
 ### Rule 6 — AI-Assistive Only
 Every output ends, implicitly or explicitly, with:
@@ -94,9 +94,9 @@ Each command reads its canonical specification from `agents/<name>/<name>.md` vi
 
 ## 🎯 CASE TYPES SUPPORTED
 
-Original Application (OA) under RDB Act 1993 · SARFAESI Section 17 application · DRAT appeal · IBC Section 7 / 9 / 10 · Section 138 NI Act complaint · MSMED Act delayed payment · Section 14 SARFAESI possession application · Section 13(2) SARFAESI demand notice reply · Section 19 RDB Act counter-claim
+Original Application (OA) under RDB Act 1993 (`drt-original-application-draft`) · SARFAESI Section 13(2) demand notice (`sarfaesi-13-2-notice-draft`) · SARFAESI Section 17 Securitisation Application (`sarfaesi-17-securitisation-application-draft`) · SARFAESI Section 14 CMM/DM possession application (`sarfaesi-14-cmm-dm-application-draft`) · Section 138 NI Act complaint (`ni-act-138-complaint-draft`) · Section 138 NI Act reply notice (`ni-act-138-reply-notice-draft`) · Civil recovery / Order 37 summary suit (`civil-recovery-suit-draft`) · IBC Section 7 Financial Creditor application (`ibc-section-7-application-draft`) · IBC Section 95 Personal Guarantor application (`ibc-section-95-application-draft`) · DRAT appeal (`drat-appeal-draft`)
 
-Each case type has its own template in `skills/ (banking case-type templates)`.
+Each case type has its own template in `skills/` (`<case-type>-draft/SKILL.md`).
 
 ---
 

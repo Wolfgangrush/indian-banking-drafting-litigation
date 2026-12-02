@@ -224,14 +224,22 @@ Facts and Grounds paragraphs use **BOLD NUMBERS**: `**1.**`, `**2.**`, `**3.**` 
 
 ### Two-step pandoc command (Step 2 is NON-NEGOTIABLE)
 
+Run via the cross-platform Python entrypoint (resolving relative to the plugin directory when `CLAUDE_PLUGIN_ROOT` is unset, e.g. in Gemini CLI or on Windows):
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT:-.}/skills/_banking_drafting_base/pair_md_to_docx.py" draft-v1.md
+```
+
+(Or, equivalently, the underlying two steps:)
+
 ```bash
 # Step 1 — pandoc → .docx with locked Word styles
 pandoc draft-v1.md -o draft-v1.docx \
-  --reference-doc="${CLAUDE_PLUGIN_ROOT}/skills/_banking_drafting_base/reference.docx" \
+  --reference-doc="${CLAUDE_PLUGIN_ROOT:-.}/skills/_banking_drafting_base/reference.docx" \
   --from=markdown+pipe_tables+raw_tex
 
 # Step 2 — force table column widths
-python3 "${CLAUDE_PLUGIN_ROOT}/skills/_banking_drafting_base/fix_docx_tables.py" draft-v1.docx
+python3 "${CLAUDE_PLUGIN_ROOT:-.}/skills/_banking_drafting_base/fix_docx_tables.py" draft-v1.docx
 ```
 
 Step 2 forces column widths on every table — 5-col (Sr.No / Annx / Particulars / Date / Pgs) = 8/8/60/14/10; 4-col = 10/10/65/15; 3-col = 10/75/15; 2-col Dates–Events = 18/82. Locks first-row bold + centered + vertically-centered cells. **Skipping the fix script reproduces the v0.2.0 Index-table defect (Sr.No / Annx columns stacking vertically).**
